@@ -1,0 +1,50 @@
+# Override для локального прогона ВСЕГО стека (поверх docker-compose.yml).
+# Добавляет mock-АТС (IT005) в общую сеть, отключает прокси, публикует порт бота.
+# Реальная АТС (192.168.6.250) с локальной машины недостижима → используем mock.
+#
+# Запуск:
+#   docker network create besedkiemin_besedki-network 2>/dev/null || true
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+services:
+  app:
+    environment:
+      # Бот логинится в mock-АТС в той же сети
+      - API_URL=http://atc-mock:8088/api/v2.0.0
+      # Прокси отключаем (прямое подключение к Telegram/АТС локально)
+      - HTTP_PROXY=
+      - HTTPS_PROXY=
+      - ALL_PROXY=
+      - http_proxy=
+      - https_proxy=
+      - all_proxy=
+      # Loki локально не критичен
+      - LOKI_URL=
+    ports:
+      - '3002:3002'
+    depends_on:
+      - db
+      - redis
+      - atc-mock
+
+  # Mock IT005 АТС — в той же internal-сети
+  atc-mock:
+    build: ./localdev/atc-mock
+    container_name: atc-mock
+    restart: unless-stopped
+    networks:
+      - internal
+
+  # nginx с prod-сборкой analitic (вместо dev-сервера, чтобы не падать по памяти)
+  analitic-web:
+    image: nginx:alpine
+    container_name: analitic-web
+    restart: unless-stopped
+    ports:
+      - '8090:80'
+    volumes:
+      - ./analitic_atc/frontend/build:/usr/share/nginx/html/analitic:ro
+      - ./localdev/analitic-web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - analitic-backend
+    networks:
+      - internal

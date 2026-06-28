@@ -1,0 +1,63 @@
+# ──────────────────────────────────────────────────────────────────────────
+# СНИППЕТ для интеграции второй АТС (911-service.ru) в Kong Besedki.
+# НЕ отдельный конфиг — это блоки, которые добавляются в ~/besedkiemin/kong.yml.
+# Порядок применения см. deploy/README.md.
+# ──────────────────────────────────────────────────────────────────────────
+
+# === 1. Добавить эти services в секцию `services:` файла besedki kong.yml ===
+
+  # --- Бот второй АТС ---
+  - name: app-911
+    url: http://infobot-app:3002
+    routes:
+      - name: app-911-route
+        hosts:
+          - 911-service.ru
+          - www.911-service.ru
+        paths:
+          - /app
+        strip_path: false
+
+  # --- Analitic backend второй АТС (FastAPI) ---
+  - name: analitic-911-backend
+    url: http://atc2_analytics_backend:8000
+    routes:
+      - name: analitic-911-api
+        hosts: [911-service.ru, www.911-service.ru]
+        paths: [/analitic/api]
+        strip_path: false
+        preserve_host: true
+      - name: analitic-911-uploads
+        hosts: [911-service.ru, www.911-service.ru]
+        paths: [/analitic/uploads]
+        strip_path: false
+        preserve_host: true
+    plugins:
+      - name: pre-function
+        config:
+          access:
+            - "kong.service.request.set_path(string.gsub(kong.request.get_path(), '^/analitic', ''))"
+
+  # --- Analitic frontend второй АТС (React) ---
+  - name: analitic-911-frontend
+    url: http://atc2_analytics_frontend:3001
+    routes:
+      - name: analitic-911-frontend-route
+        hosts: [911-service.ru, www.911-service.ru]
+        paths: [/analitic]
+        strip_path: false
+        preserve_host: true
+
+# === 2. certificates: добавить в kong.yml top-level (НЕ внутрь services). ===
+#     Сгенерировать готовый блок на сервере:
+#       bash deploy/gen-kong-cert-block.sh
+#     и вставить его вывод. Шаблон:
+#
+# certificates:
+#   - cert: |
+#       <PEM fullchain 911-service.ru>
+#     key: |
+#       <PEM privkey 911-service.ru>
+#     snis:
+#       - 911-service.ru
+#       - www.911-service.ru

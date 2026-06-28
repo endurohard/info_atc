@@ -1,0 +1,1 @@
+docker-compose exec mongo mongosh --username infobot --password infobot

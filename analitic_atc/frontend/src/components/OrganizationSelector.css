@@ -1,0 +1,139 @@
+.org-selector-container {
+  min-height: 100vh;
+  background: var(--brand-gradient);
+  padding: 40px 20px;
+}
+
+.org-selector-header {
+  text-align: center;
+  color: #ffffff;
+  margin-bottom: 40px;
+  position: relative;
+}
+
+.org-selector-header h1 {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.org-selector-header p {
+  font-size: 16px;
+  opacity: 0.9;
+  margin-bottom: 20px;
+}
+
+.org-selector-header .btn {
+  position: absolute;
+  top: 0;
+  right: 20px;
+}
+
+.org-grid {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+}
+
+.org-card {
+  background: var(--bg-surface);
+  border-radius: var(--radius-xl);
+  padding: 32px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: var(--shadow-card);
+}
+
+.org-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-overlay);
+}
+
+.org-card-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+}
+
+.org-icon {
+  margin-bottom: 8px;
+  width: 80px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.org-icon img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+}
+
+.org-card h3 {
+  font-size: 20px;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.role-badge {
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.badge-admin {
+  background-color: var(--warning-bg);
+  color: var(--warning);
+}
+
+.badge-user {
+  background-color: var(--info-bg);
+  color: var(--info);
+}
+
+.badge-viewer {
+  background-color: var(--success-bg);
+  color: var(--success);
+}
+
+.badge-default {
+  background-color: var(--bg-hover);
+  color: var(--text-muted);
+}
+
+.org-card-footer {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-muted);
+  text-align: center;
+}
+
+.org-card-footer span {
+  color: var(--accent-primary);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.btn-sm {
+  padding: 6px 16px;
+  font-size: 14px;
+}
+
+@media (max-width: 768px) {
+  .org-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .org-selector-header .btn {
+    position: static;
+    margin-top: 10px;
+  }
+}
