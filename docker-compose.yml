@@ -1,0 +1,178 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Единый стек второй АТС (911-service.ru): бот infobot + analitic + it-reserved.
+# Собирается локально, выкатывается на боевой сервер Besedki.
+# Вход снаружи — через ОБЩИЙ Kong Besedki (сеть besedki_net): /app → бот,
+# /analitic[/api,/uploads] → analitic. it-reserved co-located (порт 4000 внутри сети).
+#   docker compose up -d --build
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  # ── Бот (infobot) ──
+  app:
+    build:
+      context: .
+      dockerfile: .docker/Dockerfile
+    container_name: infobot-app
+    restart: always
+    env_file:
+      - .docker.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - IN_DOCKER=true
+      - HTTP_PROXY=http://host.docker.internal:10809
+      - HTTPS_PROXY=http://host.docker.internal:10809
+      - ALL_PROXY=socks5://host.docker.internal:10808
+      - http_proxy=http://host.docker.internal:10809
+      - https_proxy=http://host.docker.internal:10809
+      - all_proxy=socks5://host.docker.internal:10808
+      - NO_PROXY=localhost,127.0.0.1,db,redis,otel,it-reserved-bot,atc2_analytics_backend,host.docker.internal
+      - no_proxy=localhost,127.0.0.1,db,redis,otel,it-reserved-bot,atc2_analytics_backend,host.docker.internal
+    depends_on:
+      - db
+      - redis
+    networks:
+      - internal
+      - besedki_net
+    volumes:
+      - ./volumes/app/temp:/app/temp
+
+  db:
+    image: postgres:15.2
+    container_name: infobot-postgres
+    restart: always
+    shm_size: 2g
+    environment:
+      POSTGRES_DB: infobot
+      POSTGRES_USER: infobot
+      POSTGRES_PASSWORD: infobot
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=512MB"
+      - "-c"
+      - "work_mem=16MB"
+      - "-c"
+      - "maintenance_work_mem=128MB"
+      - "-c"
+      - "effective_cache_size=8GB"
+      - "-c"
+      - "max_connections=100"
+    volumes:
+      - db:/var/lib/postgresql/data
+    networks:
+      - internal
+
+  redis:
+    image: redis:7.0.8
+    container_name: infobot-redis
+    restart: always
+    command: redis-server --save 20 1 --loglevel warning
+    volumes:
+      - redis:/data
+    networks:
+      - internal
+
+  otel:
+    image: grafana/otel-lgtm
+    container_name: infobot-otel
+    restart: unless-stopped
+    volumes:
+      - ./docker/grafana/grafana-dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/grafana-dashboards.yaml
+      - ./docker/grafana/dashboards:/otel-lgtm/grafana-dashboards
+      - ./docker/grafana/defaults.ini:/otel-lgtm/grafana/conf/defaults.ini
+    networks:
+      - internal
+
+  # ── Analitic (дашборд по звонкам, читает БД бота) ──
+  analitic-backend:
+    build:
+      context: ./analitic_atc/backend
+      dockerfile: Dockerfile
+    container_name: atc2_analytics_backend
+    restart: unless-stopped
+    env_file:
+      - ./analitic_atc/.env
+    depends_on:
+      - db
+      - analitic-local-db
+    networks:
+      - internal
+      - besedki_net
+
+  analitic-frontend:
+    build:
+      context: ./analitic_atc/frontend
+      dockerfile: Dockerfile
+    container_name: atc2_analytics_frontend
+    restart: unless-stopped
+    environment:
+      - REACT_APP_API_URL=/analitic
+      - PUBLIC_URL=
+      - PORT=3001
+      - HOST=0.0.0.0
+      - WATCHPACK_POLLING=true
+      - DANGEROUSLY_DISABLE_HOST_CHECK=true
+    depends_on:
+      - analitic-backend
+    networks:
+      - internal
+      - besedki_net
+
+  analitic-local-db:
+    image: postgres:15-alpine
+    container_name: atc2_analytics_local_db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=atc_local
+      - POSTGRES_PASSWORD=atc_local_password
+      - POSTGRES_DB=atc_local
+    volumes:
+      - analitic_local_db:/var/lib/postgresql/data
+      - ./analitic_atc/backend/init_local_db.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atc_local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ── it-reserved (резерв мобильной линии через MTS VPBX) ──
+  it-reserved-bot:
+    build:
+      context: ./it-reserved/bot
+    container_name: it-reserved-bot
+    restart: unless-stopped
+    env_file:
+      - ./it-reserved/bot/.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - IN_DOCKER=true
+      # Telegram polling — через xray на хосте. Puppeteer→vpbx.mts.ru идёт напрямую.
+      - TG_PROXY=http://host.docker.internal:10809
+      - NO_PROXY=localhost,127.0.0.1
+      - no_proxy=localhost,127.0.0.1
+    shm_size: 1gb
+    volumes:
+      - ./it-reserved/bot/src:/app/src
+      - itreserved_data:/app/data
+    networks:
+      - internal
+
+networks:
+  internal:
+    name: infobot2_internal
+    driver: bridge
+  # Общая сеть с Kong Besedki (создаётся стеком besedkiemin)
+  besedki_net:
+    external: true
+    name: besedkiemin_besedki-network
+
+volumes:
+  app:
+  db:
+  redis:
+  analitic_local_db:
+  itreserved_data:

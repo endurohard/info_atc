@@ -1,0 +1,305 @@
+.custom-audio-player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-sm);
+  min-width: 280px;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.player-controls {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.control-btn {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.control-btn:hover:not(:disabled) {
+  background: var(--accent-primary);
+  color: var(--text-on-accent);
+  border-color: var(--accent-primary);
+  transform: scale(1.05);
+}
+
+.control-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.play-btn {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+}
+
+.skip-btn {
+  width: 24px;
+  height: 24px;
+  font-size: 9px;
+}
+
+.progress-container {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 150px;
+}
+
+.time-display {
+  font-size: 11px;
+  color: var(--text-primary);
+  font-family: monospace;
+  min-width: 35px;
+  font-weight: 500;
+}
+
+.progress-bar {
+  flex: 1;
+  height: 8px;
+  background: var(--border-strong);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.progress-bar:hover {
+  height: 10px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent-gradient);
+  border-radius: var(--radius-xs);
+  transition: width 0.1s linear;
+  box-shadow: 0 0 4px var(--accent-primary-soft);
+}
+
+.player-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.volume-control {
+  position: relative;
+}
+
+.volume-btn {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+
+.volume-slider-container {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-surface);
+  padding: 8px;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-card);
+  margin-bottom: 4px;
+  z-index: 10;
+}
+
+.volume-slider {
+  width: 80px;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--border-strong);
+  outline: none;
+  border-radius: 2px;
+}
+
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  background: var(--accent-primary);
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.volume-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  background: var(--accent-primary);
+  cursor: pointer;
+  border-radius: 50%;
+  border: none;
+}
+
+.download-btn {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  background: var(--btn-success-bg);
+  color: var(--btn-success-text);
+  border-color: var(--btn-success-bg);
+}
+
+.download-btn:hover {
+  background: var(--btn-success-bg-hover);
+  border-color: var(--btn-success-bg-hover);
+}
+
+/* Адаптивность */
+@media (max-width: 1200px) {
+  .custom-audio-player {
+    min-width: 400px;
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .play-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .skip-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .volume-btn,
+  .download-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .progress-bar {
+    height: 9px;
+  }
+
+  .time-display {
+    font-size: 12px;
+    min-width: 38px;
+  }
+}
+
+@media (max-width: 768px) {
+  .custom-audio-player {
+    min-width: 320px;
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .control-btn {
+    font-size: 11px;
+  }
+
+  .play-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+  }
+
+  .skip-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 10px;
+  }
+
+  .volume-btn,
+  .download-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+
+  .time-display {
+    font-size: 11px;
+    min-width: 32px;
+  }
+
+  .progress-bar {
+    height: 8px;
+  }
+
+  .progress-bar:hover {
+    height: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .custom-audio-player {
+    min-width: 280px;
+    padding: 6px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .player-controls {
+    gap: 4px;
+  }
+
+  .play-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  .skip-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 9px;
+    min-width: 28px;
+    min-height: 28px;
+  }
+
+  .volume-btn,
+  .download-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+    min-width: 28px;
+    min-height: 28px;
+  }
+
+  .time-display {
+    font-size: 10px;
+    min-width: 30px;
+  }
+
+  .progress-bar {
+    height: 10px;
+    min-height: 10px;
+  }
+
+  .progress-fill {
+    height: 10px;
+  }
+
+  .progress-container {
+    min-width: 120px;
+    gap: 4px;
+  }
+}
