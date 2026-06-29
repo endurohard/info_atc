@@ -1,0 +1,101 @@
+/* ============================================================
+   MobileDashboard — слой редизайна (overrides)
+   Подключать ПОСЛЕ ./MobileDashboard.css:
+       import './MobileDashboard.css';
+       import './MobileDashboard.redesign.css';
+
+   Главное изменение: вкладки переезжают ВНИЗ как нижняя
+   навигация (bottom tab bar) — удобнее для большого пальца.
+   JSX менять НЕ нужно: используются те же классы .mobile-tabs.
+   Работает в обеих темах.
+   ============================================================ */
+
+/* ── Нижняя навигация вместо верхних вкладок ── */
+.mobile-tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  background: var(--bg-sidebar);
+  border-top: 1px solid var(--border-default);
+  border-bottom: none;
+  box-shadow: 0 -4px 20px -6px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 8px 6px calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 150;
+}
+
+.mobile-tabs button {
+  position: relative;
+  border-bottom: none;
+  margin-bottom: 0;
+  padding: 6px 4px;
+  gap: 4px;
+  border-radius: var(--radius-md);
+}
+
+.mobile-tabs button span {
+  font-size: 10.5px;
+  font-weight: var(--fw-medium);
+}
+
+/* Активная вкладка: цвет + индикатор-чёрточка сверху */
+.mobile-tabs button.active {
+  color: var(--accent-primary);
+  border-bottom-color: transparent;
+}
+
+.mobile-tabs button.active::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 26px;
+  height: 3px;
+  border-radius: 0 0 var(--radius-pill) var(--radius-pill);
+  background: var(--accent-primary);
+}
+
+/* Контент не должен заезжать под нижнюю навигацию */
+.mobile-content {
+  padding-bottom: 84px;
+}
+
+/* Пагинация поднимается над нижней навигацией */
+.mobile-pagination {
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ── Освежение карточек звонков ── */
+.mobile-call-card {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+}
+
+.mobile-card-number {
+  font-family: var(--font-display);
+  font-weight: var(--fw-semibold);
+}
+
+.mobile-badge {
+  border-radius: var(--radius-pill);
+}
+
+/* Заголовок в шапке — фирменный шрифт */
+.mobile-org-logo span {
+  font-family: var(--font-display);
+  font-weight: var(--fw-semibold);
+}
+
+/* Карточки точек */
+.mobile-mapping-stat-card {
+  border-radius: var(--radius-lg);
+}
+
+@media (max-width: 480px) {
+  .mobile-tabs button span { font-size: 10px; }
+  .mobile-content { padding-bottom: 80px; }
+}

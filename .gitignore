@@ -38,3 +38,7 @@ lerna-debug.log*
 volumes
 temp
 ssl
+
+# local dev artifacts
+localdev/shot/
+*.zip

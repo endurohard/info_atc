@@ -36,7 +36,40 @@ const formatPct = (n) => {
   return `${n >= 10 ? Math.round(n) : n.toFixed(1)}%`;
 };
 
-const Statistics = React.memo(({ statistics, orgId, timeRange, startDate, endDate }) => {
+/**
+ * Мини-график (спарклайн). Принимает массив чисел.
+ * Если данных нет (или меньше 2 точек) — ничего не рисует, без «заглушек».
+ * Цвет берётся из CSS (color: var(--kpi-accent)) через currentColor.
+ */
+const Sparkline = ({ data }) => {
+  if (!Array.isArray(data) || data.length < 2) return null;
+  const w = 120;
+  const h = 36;
+  const pad = 3;
+  const max = Math.max(...data);
+  const min = Math.min(...data);
+  const span = max - min || 1;
+  const points = data
+    .map((v, i) => {
+      const x = (i / (data.length - 1)) * w;
+      const y = h - pad - ((v - min) / span) * (h - 2 * pad);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+  return (
+    <svg className="kpi-spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
+      <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+};
+
+/**
+ * trends — необязательный объект с почасовыми/подневными рядами для спарклайнов:
+ *   { accepted: number[], missed: number[], total: number[], notRedialed: number[] }
+ * Можно прокинуть из /api/statistics/by-date (агрегировать по часам/дням).
+ * Если не передан — карточки рендерятся без мини-графиков.
+ */
+const Statistics = React.memo(({ statistics, trends = {}, orgId, timeRange, startDate, endDate }) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalCategory, setModalCategory] = useState(null);
 
@@ -56,6 +89,7 @@ const Statistics = React.memo(({ statistics, orgId, timeRange, startDate, endDat
       hint: total > 0 ? `${formatPct((accepted / total) * 100)} от общего` : '—',
       tone: 'mint',
       icon: <IconAccepted />,
+      trend: trends.accepted,
     },
     {
       key: 'missed',
@@ -65,6 +99,7 @@ const Statistics = React.memo(({ statistics, orgId, timeRange, startDate, endDat
       hint: total > 0 ? `${formatPct((missed / total) * 100)} от общего` : '—',
       tone: 'warning',
       icon: <IconMissed />,
+      trend: trends.missed,
     },
     {
       key: 'total',
@@ -74,6 +109,7 @@ const Statistics = React.memo(({ statistics, orgId, timeRange, startDate, endDat
       hint: 'За выбранный период',
       tone: 'primary',
       icon: <IconTotal />,
+      trend: trends.total,
     },
     {
       key: 'notRedialed',
@@ -83,6 +119,7 @@ const Statistics = React.memo(({ statistics, orgId, timeRange, startDate, endDat
       hint: missed > 0 ? `${formatPct((notRedialed / missed) * 100)} от пропущенных` : '—',
       tone: 'lavender',
       icon: <IconNotRedialed />,
+      trend: trends.notRedialed,
     },
   ];
 
@@ -96,8 +133,13 @@ const Statistics = React.memo(({ statistics, orgId, timeRange, startDate, endDat
             className={`kpi-card tone-${c.tone}`}
             onClick={() => openModal(c.category)}
           >
-            <span className="kpi-icon">{c.icon}</span>
-            <span className="kpi-value">{c.value}</span>
+            <div className="kpi-top">
+              <span className="kpi-icon">{c.icon}</span>
+            </div>
+            <div className="kpi-figure">
+              <span className="kpi-value">{c.value}</span>
+              <Sparkline data={c.trend} />
+            </div>
             <span className="kpi-label">{c.label}</span>
             <span className="kpi-hint">{c.hint}</span>
           </button>

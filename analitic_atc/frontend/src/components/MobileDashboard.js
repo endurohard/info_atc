@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import Chart from 'react-apexcharts';
 import './MobileDashboard.css';
+import './MobileDashboard.redesign.css';
 import AudioPlayer from './AudioPlayer';
 import MissedCallsNotification from './MissedCallsNotification';
 import HeroGauge from './HeroGauge';

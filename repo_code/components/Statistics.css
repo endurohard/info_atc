@@ -1,0 +1,253 @@
+/* ============================================================
+   Statistics — KPI-карточки со спарклайнами (редизайн)
+   Использует существующие токены из styles/tokens.css
+   Работает в обеих темах (dark / [data-theme='light'])
+   ============================================================ */
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  box-sizing: border-box;
+}
+
+.kpi-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px 18px 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-xl);
+  cursor: pointer;
+  overflow: hidden;
+  text-align: left;
+  color: var(--text-primary);
+  font-family: inherit;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(135deg, var(--kpi-accent-soft) 0%, transparent 58%);
+  opacity: 0.9;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--kpi-accent);
+  box-shadow: 0 8px 24px -12px var(--kpi-accent);
+}
+
+.kpi-card:focus-visible {
+  outline: 2px solid var(--kpi-accent);
+  outline-offset: 2px;
+}
+
+.kpi-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.kpi-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: var(--kpi-accent-soft);
+  color: var(--kpi-accent);
+}
+
+.kpi-figure {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin-top: 2px;
+}
+
+.kpi-value {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.kpi-spark {
+  width: 92px;
+  height: 30px;
+  flex: none;
+  color: var(--kpi-accent);
+}
+
+.kpi-label {
+  position: relative;
+  font-size: var(--fs-12);
+  font-weight: var(--fw-medium);
+  color: var(--text-secondary);
+}
+
+.kpi-hint {
+  position: relative;
+  font-size: 11px;
+  font-weight: var(--fw-medium);
+  color: var(--text-subtle);
+  letter-spacing: 0.2px;
+}
+
+.tone-mint {
+  --kpi-accent: var(--accent-mint);
+  --kpi-accent-soft: var(--accent-mint-soft);
+}
+.tone-warning {
+  --kpi-accent: var(--accent-warning);
+  --kpi-accent-soft: var(--accent-warning-soft);
+}
+.tone-primary {
+  --kpi-accent: var(--accent-primary);
+  --kpi-accent-soft: var(--accent-primary-soft);
+}
+.tone-lavender {
+  --kpi-accent: var(--accent-lavender);
+  --kpi-accent-soft: var(--accent-lavender-soft);
+}
+
+@media (max-width: 1024px) {
+  .stats-grid { padding: 10px; gap: 10px; }
+  .kpi-card { padding: 13px 14px; }
+  .kpi-value { font-size: 26px; }
+  .kpi-spark { width: 76px; }
+}
+
+@media (max-width: 768px) {
+  .stats-grid { gap: 8px; padding: 8px; }
+  .kpi-card { padding: 12px; border-radius: var(--radius-lg); }
+  .kpi-icon { width: 28px; height: 28px; }
+  .kpi-value { font-size: 22px; }
+  .kpi-spark { width: 58px; height: 24px; }
+  .kpi-label { font-size: var(--fs-11); }
+  .kpi-hint { font-size: 10px; }
+}
+
+@media (max-width: 480px) {
+  .kpi-value { font-size: 19px; }
+  .kpi-spark { display: none; }
+}
+
+/* ============================================================
+   Статистика по точкам (без изменений по логике, обновлён вид)
+   ============================================================ */
+.mapping-stats-section {
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  background: var(--bg-surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border-default);
+}
+
+.mapping-stats-title {
+  font-size: var(--fs-15);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+  margin: 0 0 var(--space-5) 0;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.mapping-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+.mapping-stat-card {
+  background: var(--bg-elevated);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  border-left: 4px solid var(--accent-primary);
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+}
+
+.mapping-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-overlay);
+}
+
+.mapping-stat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.mapping-stat-name {
+  font-size: var(--fs-15);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+.mapping-stat-total {
+  font-size: var(--fs-13);
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-xs);
+}
+
+.mapping-stat-body {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.mapping-stat-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--bg-surface);
+  border-radius: var(--radius-sm);
+}
+
+.mapping-stat-label {
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.mapping-stat-value {
+  font-size: var(--fs-25);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+}
+
+.mapping-stat-value.success { color: var(--status-answered); }
+.mapping-stat-value.danger { color: var(--status-missed); }
+
+@media (max-width: 768px) {
+  .mapping-stats-grid { grid-template-columns: 1fr; }
+  .mapping-stat-card { padding: 12px; }
+  .mapping-stat-value { font-size: 20px; }
+}

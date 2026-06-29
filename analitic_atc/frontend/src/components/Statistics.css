@@ -1,11 +1,17 @@
+/* ============================================================
+   Statistics — KPI-карточки со спарклайнами (редизайн)
+   Использует существующие токены из styles/tokens.css
+   Работает в обеих темах (dark / [data-theme='light'])
+   ============================================================ */
+
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 12px;
   width: 100%;
   height: 100%;
-  padding: 12px;
+  padding: 14px;
   box-sizing: border-box;
 }
 
@@ -14,39 +20,32 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
-  gap: 4px;
-  padding: 14px 16px;
-  background: var(--bg-canvas);
+  gap: 6px;
+  padding: 16px 18px 14px;
+  background: var(--bg-elevated);
   border: 1px solid var(--border-muted);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   cursor: pointer;
   overflow: hidden;
   text-align: left;
   color: var(--text-primary);
   font-family: inherit;
   transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
-  animation: kpiFadeIn 0.45s ease-out both;
 }
-
-.kpi-card:nth-child(1) { animation-delay: 0.05s; }
-.kpi-card:nth-child(2) { animation-delay: 0.1s; }
-.kpi-card:nth-child(3) { animation-delay: 0.15s; }
-.kpi-card:nth-child(4) { animation-delay: 0.2s; }
 
 .kpi-card::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(135deg, var(--kpi-accent-soft) 0%, transparent 55%);
+  background: linear-gradient(135deg, var(--kpi-accent-soft) 0%, transparent 58%);
   opacity: 0.9;
 }
 
 .kpi-card:hover {
   transform: translateY(-2px);
   border-color: var(--kpi-accent);
-  box-shadow: 0 6px 20px -8px var(--kpi-accent);
+  box-shadow: 0 8px 24px -12px var(--kpi-accent);
 }
 
 .kpi-card:focus-visible {
@@ -54,26 +53,50 @@
   outline-offset: 2px;
 }
 
-.kpi-icon {
+.kpi-top {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.kpi-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
   background: var(--kpi-accent-soft);
   color: var(--kpi-accent);
-  margin-bottom: 2px;
+}
+
+.kpi-figure {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin-top: 2px;
 }
 
 .kpi-value {
-  position: relative;
-  font-size: 22px;
+  font-family: var(--font-display);
+  font-size: 30px;
   font-weight: var(--fw-semibold);
-  line-height: 1.1;
+  line-height: 1;
+  letter-spacing: -0.5px;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
+}
+
+.kpi-spark {
+  width: 92px;
+  height: 30px;
+  flex: none;
+  color: var(--kpi-accent);
 }
 
 .kpi-label {
@@ -85,9 +108,9 @@
 
 .kpi-hint {
   position: relative;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: var(--fw-medium);
-  color: var(--kpi-accent);
+  color: var(--text-subtle);
   letter-spacing: 0.2px;
 }
 
@@ -108,34 +131,31 @@
   --kpi-accent-soft: var(--accent-lavender-soft);
 }
 
-@keyframes kpiFadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Compact layout when section gets short/narrow */
 @media (max-width: 1024px) {
-  .stats-grid { padding: 10px; gap: 8px; }
-  .kpi-card { padding: 12px 14px; }
-  .kpi-value { font-size: 20px; }
+  .stats-grid { padding: 10px; gap: 10px; }
+  .kpi-card { padding: 13px 14px; }
+  .kpi-value { font-size: 26px; }
+  .kpi-spark { width: 76px; }
 }
 
 @media (max-width: 768px) {
   .stats-grid { gap: 8px; padding: 8px; }
-  .kpi-card { padding: 10px 12px; border-radius: var(--radius-md); }
-  .kpi-icon { width: 26px; height: 26px; }
-  .kpi-value { font-size: 18px; }
+  .kpi-card { padding: 12px; border-radius: var(--radius-lg); }
+  .kpi-icon { width: 28px; height: 28px; }
+  .kpi-value { font-size: 22px; }
+  .kpi-spark { width: 58px; height: 24px; }
   .kpi-label { font-size: var(--fs-11); }
-  .kpi-hint { font-size: 9px; }
+  .kpi-hint { font-size: 10px; }
 }
 
 @media (max-width: 480px) {
-  .stats-grid { gap: 6px; padding: 6px; }
-  .kpi-card { padding: 8px 10px; }
-  .kpi-value { font-size: 16px; }
+  .kpi-value { font-size: 19px; }
+  .kpi-spark { display: none; }
 }
 
-/* Mapping stats kept from previous layout */
+/* ============================================================
+   Статистика по точкам (без изменений по логике, обновлён вид)
+   ============================================================ */
 .mapping-stats-section {
   margin-top: var(--space-6);
   padding: var(--space-5);
@@ -162,7 +182,7 @@
 
 .mapping-stat-card {
   background: var(--bg-elevated);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   padding: var(--space-4);
   border-left: 4px solid var(--accent-primary);
   transition: transform var(--transition-base), box-shadow var(--transition-base);

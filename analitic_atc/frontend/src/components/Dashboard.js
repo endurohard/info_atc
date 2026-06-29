@@ -5,6 +5,7 @@ import GridLayout from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 import './Dashboard.css';
+import './Dashboard.redesign.css';
 import CallsTable from './CallsTable';
 import Statistics from './Statistics';
 import MissedCallsNotification from './MissedCallsNotification';
@@ -21,6 +22,7 @@ const Dashboard = ({ user, organization, onLogout, onChangeOrganization }) => {
     total: 386,
     notRedialed: 4
   });
+  const [trends, setTrends] = useState({});
   const [mappingStatistics, setMappingStatistics] = useState([]);
   const [loading, setLoading] = useState(false);
   const [timeRange, setTimeRange] = useState('24h');
@@ -309,6 +311,17 @@ const Dashboard = ({ user, organization, onLogout, onChangeOrganization }) => {
         notRedialed: statsResponse.data.not_redialed
       });
 
+      // Временные ряды для спарклайнов KPI (реальные данные)
+      try {
+        const trendsResponse = await axios.get(`${API_URL}/api/statistics/trends`, {
+          params: statsParams
+        });
+        setTrends(trendsResponse.data || {});
+      } catch (error) {
+        console.error('Error loading trends:', error);
+        setTrends({});
+      }
+
       // Загружаем статистику по маппингам
       if (organization.phone_mappings && organization.phone_mappings.length > 0) {
         try {
@@ -534,6 +547,7 @@ const Dashboard = ({ user, organization, onLogout, onChangeOrganization }) => {
           <div className="section-content">
             <Statistics
               statistics={statistics}
+              trends={trends}
               orgId={organization.orgId}
               timeRange={appliedCustomDates ? undefined : timeRange}
               startDate={appliedCustomDates ? appliedStartDate : undefined}
