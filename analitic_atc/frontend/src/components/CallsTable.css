@@ -643,3 +643,54 @@
     min-width: 24px;
   }
 }
+
+/* ── Карточки звонков (Активные / Не обработанные) ── */
+.call-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  height: 100%;
+  overflow: auto;
+}
+.call-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-lg, 12px);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.call-card:hover { border-color: var(--border-default); transform: translateY(-1px); }
+.call-card__avatar {
+  width: 38px; height: 38px; flex: none; border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent-warning-soft); color: var(--accent-warning);
+}
+.call-card__avatar--ok { background: var(--accent-mint-soft); color: var(--accent-mint); }
+.call-card__main { flex: 1; min-width: 0; }
+.call-card__num {
+  font-weight: var(--fw-semibold, 600);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.call-card__sub {
+  font-size: 12px; color: var(--text-subtle); margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.call-card__redial {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  padding: 8px 13px; border-radius: 10px;
+  background: var(--accent-primary); color: #fff;
+  font-size: 13px; font-weight: var(--fw-semibold, 600);
+  text-decoration: none; border: none; cursor: pointer;
+  transition: filter 0.15s ease;
+}
+.call-card__redial:hover { filter: brightness(1.08); }
+.call-cards-empty {
+  display: flex; align-items: center; justify-content: center;
+  height: 100%; min-height: 80px; padding: 24px;
+  color: var(--text-subtle); font-size: 13px;
+}
