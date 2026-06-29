@@ -97,3 +97,52 @@
   .dashboard-header { padding: 10px 14px; }
   .section { border-radius: var(--radius-lg); }
 }
+
+/* ── Аналитика: динамика + доля принятых ───────────────────────── */
+.analytics-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  margin: 0 0 16px;
+}
+.analytics-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-xl);
+  padding: 18px 20px;
+  box-sizing: border-box;
+}
+.analytics-card--gauge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.analytics-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.analytics-card__head h3 {
+  margin: 0;
+  font-size: var(--fs-16, 16px);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+.analytics-card__sub {
+  font-size: var(--fs-12, 12px);
+  color: var(--text-subtle);
+}
+.analytics-card__body { min-height: 260px; }
+.analytics-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 260px;
+  color: var(--text-subtle);
+  font-size: var(--fs-13, 13px);
+}
+@media (max-width: 1024px) {
+  .analytics-row { grid-template-columns: 1fr; }
+}

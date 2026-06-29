@@ -6,13 +6,17 @@ import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 import './Dashboard.css';
 import './Dashboard.redesign.css';
+import Chart from 'react-apexcharts';
 import CallsTable from './CallsTable';
 import Statistics from './Statistics';
+import HeroGauge from './HeroGauge';
 import MissedCallsNotification from './MissedCallsNotification';
 import ThemeToggle from './ThemeToggle';
+import { useTheme } from '../contexts/ThemeContext';
 
 const Dashboard = ({ user, organization, onLogout, onChangeOrganization }) => {
   const navigate = useNavigate();
+  const { theme } = useTheme();
   const [calls, setCalls] = useState([]);
   const [activeCalls, setActiveCalls] = useState([]);
   const [unprocessedCalls, setUnprocessedCalls] = useState([]);
@@ -349,6 +353,33 @@ const Dashboard = ({ user, organization, onLogout, onChangeOrganization }) => {
     }
   };
 
+  // Данные для блока аналитики (кольцо + график) из summary/trends
+  const t = trends || {};
+  const acceptPct = statistics.total > 0
+    ? Math.round((statistics.accepted / statistics.total) * 100)
+    : 0;
+  const isLight = theme === 'light';
+  const dynSeries = [
+    { name: 'Всего', data: t.total || [] },
+    { name: 'Пропущено', data: t.missed || [] },
+  ];
+  const dynOptions = {
+    chart: { type: 'area', height: 260, toolbar: { show: false }, zoom: { enabled: false },
+      fontFamily: 'inherit', background: 'transparent', animations: { easing: 'easeinout', speed: 400 } },
+    theme: { mode: isLight ? 'light' : 'dark' },
+    colors: ['#4aa3ff', '#f0a020'],
+    dataLabels: { enabled: false },
+    stroke: { curve: 'smooth', width: 2.4 },
+    fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.32, opacityTo: 0.04, stops: [0, 95] } },
+    grid: { borderColor: isLight ? '#eceff4' : 'rgba(255,255,255,0.07)', strokeDashArray: 4, padding: { left: 6, right: 6 } },
+    xaxis: { categories: t.labels || [], tickAmount: 8, axisBorder: { show: false }, axisTicks: { show: false },
+      labels: { rotate: 0, hideOverlappingLabels: true, style: { colors: isLight ? '#8a93a6' : '#7d879c' } }, tooltip: { enabled: false } },
+    yaxis: { labels: { formatter: (v) => Math.round(v), style: { colors: isLight ? '#8a93a6' : '#7d879c' } } },
+    legend: { position: 'top', horizontalAlign: 'right', labels: { colors: isLight ? '#46506a' : '#aeb6c6' } },
+    tooltip: { theme: isLight ? 'light' : 'dark', x: { show: true } },
+  };
+  const hasTrends = Array.isArray(t.total) && t.total.length > 0;
+
   return (
     <div className="dashboard">
       {/* Mobile menu overlay */}
@@ -525,6 +556,33 @@ const Dashboard = ({ user, organization, onLogout, onChangeOrganization }) => {
           }}>
             Выйти
           </button>
+        </div>
+      </div>
+
+      {/* Аналитика: динамика звонков + доля принятых */}
+      <div className="analytics-row">
+        <div className="analytics-card analytics-card--chart">
+          <div className="analytics-card__head">
+            <h3>Динамика звонков</h3>
+            <span className="analytics-card__sub">{statistics.total} звонков за период</span>
+          </div>
+          <div className="analytics-card__body">
+            {hasTrends ? (
+              <Chart key={`dyn-${theme}-${(t.labels || []).length}`} type="area" height={260}
+                options={dynOptions} series={dynSeries} />
+            ) : (
+              <div className="analytics-empty">Нет данных за период</div>
+            )}
+          </div>
+        </div>
+        <div className="analytics-card analytics-card--gauge">
+          <HeroGauge
+            title="Доля принятых"
+            subtitle="Принятые вызовы за период"
+            value={acceptPct}
+            tone="mint"
+            caption={`Принято ${statistics.accepted} · Пропущено ${statistics.missed}`}
+          />
         </div>
       </div>
 

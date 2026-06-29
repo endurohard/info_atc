@@ -1026,19 +1026,22 @@ def get_statistics_trends(
             b += step
             guard += 1
 
-        total, accepted, missed, not_redialed = [], [], [], []
+        total, accepted, missed, not_redialed, labels = [], [], [], [], []
+        label_fmt = '%d.%m' if gran == 'day' else '%H:%M'
         for bk in buckets:
             r = by_bucket.get(bk)
             total.append(int(r[1]) if r else 0)
             accepted.append(int(r[2]) if r else 0)
             missed.append(int(r[3]) if r else 0)
             not_redialed.append(int(r[4]) if r else 0)
+            labels.append(bk.strftime(label_fmt))
 
         return {
             "accepted": accepted,
             "missed": missed,
             "total": total,
             "notRedialed": not_redialed,
+            "labels": labels,
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
