@@ -8,6 +8,9 @@
 
 | Файл из этого пакета | Куда в репозитории | Как применить |
 |---|---|---|
+| `components/Login.js` | `src/components/Login.js` | **полная замена** (сделайте бэкап старого) |
+| `components/Login.css` | `src/components/Login.css` | **полная замена** |
+| `assets/it-service-logo.png` | `src/assets/it-service-logo.png` | **новый файл** (логотип) |
 | `components/Statistics.js` | `src/components/Statistics.js` | **полная замена** (сделайте бэкап старого) |
 | `components/Statistics.css` | `src/components/Statistics.css` | **полная замена** |
 | `components/Dashboard.redesign.css` | `src/components/Dashboard.redesign.css` | **новый файл** + 1 строка импорта |
@@ -41,6 +44,16 @@
 Ряды можно собрать на бэке (например, расширив `/api/statistics/by-date`, чтобы он
 возвращал почасовую/подневную разбивку) или агрегировать на фронте из уже загруженных
 звонков. Без пропа `trends` карточки просто рендерятся без графиков — ничего не сломается.
+
+### 1b. Login (фирменный экран входа iT-Service)
+Замените `Login.js` и `Login.css` и положите логотип в `src/assets/it-service-logo.png`
+(в `Login.js` уже есть `import logo from '../assets/it-service-logo.png'` — поправьте путь,
+если структура assets другая). Двухпанельный экран в айдентике iT-Service: слева красная
+брендовая панель с логотипом, паттерном печатной платы, описанием и мини-статистикой;
+справа — форма на светлом фоне с красными акцентами. Вся логика авторизации (`axios`,
+обработка суперадмина / обычного пользователя, ошибки) сохранена без изменений. Добавлен
+показ/скрытие пароля. На экранах ≤860px брендовая панель скрывается, остаётся форма.
+Экран светлый, фирменный — от темы `[data-theme]` не зависит (`ThemeToggle` тут не нужен).
 
 ### 2. Dashboard (раскладка и карточки)
 Создайте `Dashboard.redesign.css` и подключите его **после** основного CSS в `Dashboard.js`:
@@ -77,13 +90,16 @@ npm start
 
 ## Коммит
 ```bash
-git add src/components/Statistics.js \
+git add src/components/Login.js \
+        src/components/Login.css \
+        src/assets/it-service-logo.png \
+        src/components/Statistics.js \
         src/components/Statistics.css \
         src/components/Dashboard.redesign.css \
         src/components/MobileDashboard.redesign.css \
         src/components/Dashboard.js \
         src/components/MobileDashboard.js
-git commit -m "feat(analitic): редизайн дашборда — KPI со спарклайнами, нижняя навигация на мобиле"
+git commit -m "feat(analitic): фирменный экран входа iT-Service + редизайн дашборда (KPI со спарклайнами, нижняя навигация)"
 ```
 (`Dashboard.js` / `MobileDashboard.js` — только если добавили строки импорта / проп `trends`.)
 
