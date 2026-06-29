@@ -822,15 +822,15 @@ def get_statistics_summary(
                 time_filter = 'AND "createdAt" >= :start_time'
                 params["start_time"] = start_time
 
-        # Оптимизированный запрос: все статистики в одном SQL
-        query = text(f"""
-            SELECT
-                COUNT(*) as total_calls,
-                SUM(CASE WHEN status = 'ANSWERED' THEN 1 ELSE 0 END) as answered_calls,
-                SUM(CASE WHEN status IN ('NO ANSWER', 'NOANSWER') THEN 1 ELSE 0 END) as missed_calls,
-                SUM(
-                    CASE
-                        WHEN type = 'Inbound'
+        # Подсчёт статистики за произвольное окно [w_start, w_end)
+        def _count(w_start, w_end):
+            q = text(f"""
+                SELECT
+                    COUNT(*) as total_calls,
+                    SUM(CASE WHEN status = 'ANSWERED' THEN 1 ELSE 0 END) as answered_calls,
+                    SUM(CASE WHEN status IN ('NO ANSWER', 'NOANSWER') THEN 1 ELSE 0 END) as missed_calls,
+                    SUM(
+                        CASE WHEN type = 'Inbound'
                             AND status IN ('NO ANSWER', 'NOANSWER')
                             AND "finishStatus" = 'noAnswer'
                             AND NOT EXISTS (
@@ -840,23 +840,52 @@ def get_statistics_summary(
                                     AND c2.type = 'Outbound'
                                     AND c2."createdAt" > cdrs."createdAt"
                             )
-                        THEN 1
-                        ELSE 0
-                    END
-                ) as not_redialed
-            FROM cdrs
-            WHERE "orgId" = :org_id
-            {time_filter}
-        """)
+                            THEN 1 ELSE 0 END
+                    ) as not_redialed
+                FROM cdrs
+                WHERE "orgId" = :org_id
+                    {'AND "createdAt" >= :w_start' if w_start else ''}
+                    {'AND "createdAt" <= :w_end' if w_end else ''}
+            """)
+            p = {"org_id": orgId}
+            if w_start:
+                p["w_start"] = w_start
+            if w_end:
+                p["w_end"] = w_end
+            r = db.execute(q, p).first()
+            return {
+                "total_calls": r[0] or 0,
+                "answered_calls": r[1] or 0,
+                "missed_calls": r[2] or 0,
+                "not_redialed": r[3] or 0,
+            }
 
-        result = db.execute(query, params).first()
+        # Текущее окно
+        cur_start = params.get("start_time")
+        cur_end = params.get("end_time")
+        current = _count(cur_start, cur_end)
 
-        return {
-            "total_calls": result[0] or 0,
-            "answered_calls": result[1] or 0,
-            "missed_calls": result[2] or 0,
-            "not_redialed": result[3] or 0
-        }
+        # Предыдущее окно той же длины (для дельт)
+        deltas = {"total": None, "accepted": None, "missed": None, "notRedialed": None}
+        if cur_start:
+            from datetime import datetime as _dt
+            ref_end = cur_end or _dt.now()
+            duration = ref_end - cur_start
+            prev = _count(cur_start - duration, cur_start)
+
+            def _pct(cur, pr):
+                if pr == 0:
+                    return None if cur == 0 else 100
+                return round((cur - pr) / pr * 100)
+
+            deltas = {
+                "total": _pct(current["total_calls"], prev["total_calls"]),
+                "accepted": _pct(current["answered_calls"], prev["answered_calls"]),
+                "missed": _pct(current["missed_calls"], prev["missed_calls"]),
+                "notRedialed": _pct(current["not_redialed"], prev["not_redialed"]),
+            }
+
+        return {**current, "deltas": deltas}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -918,6 +947,130 @@ def get_statistics_by_date(
             "total_calls": len(calls),
             "start_date": start_date,
             "end_date": end_date
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/statistics/trends")
+def get_statistics_trends(
+    orgId: int,
+    timeRange: str = None,
+    startDate: str = None,
+    endDate: str = None,
+    db: Session = Depends(get_db)
+):
+    """
+    Временные ряды для спарклайнов KPI (реальные данные, те же определения, что в summary).
+    Возвращает массивы по бакетам: accepted / missed / total / notRedialed.
+    Гранулярность: 1h→5 мин, 24h→час, 7d/30d→день, произвольный период→час(<=2 дней)/день.
+    Пустые бакеты заполняются нулями, чтобы линия была непрерывной.
+    """
+    try:
+        from sqlalchemy import text
+        from datetime import datetime, timedelta
+
+        now = datetime.now()
+        params = {"org_id": orgId}
+        time_filter = ""
+        start_time = None
+        end_time = now
+
+        # Период (приоритет у произвольных дат)
+        if startDate or endDate:
+            if startDate:
+                start_time = datetime.strptime(startDate, "%Y-%m-%d") if len(startDate) == 10 \
+                    else datetime.strptime(startDate, "%Y-%m-%d %H:%M:%S")
+            if endDate:
+                end_time = (datetime.strptime(endDate, "%Y-%m-%d") + timedelta(days=1) - timedelta(seconds=1)) \
+                    if len(endDate) == 10 else datetime.strptime(endDate, "%Y-%m-%d %H:%M:%S")
+            if start_time is None:
+                start_time = end_time - timedelta(days=1)
+            span_days = (end_time - start_time).total_seconds() / 86400
+            gran = 'hour' if span_days <= 2 else 'day'
+        else:
+            tr = timeRange or '24h'
+            if tr == '1h':
+                start_time, gran = now - timedelta(hours=1), '5min'
+            elif tr == '24h':
+                start_time, gran = now - timedelta(hours=24), 'hour'
+            elif tr == '7d':
+                start_time, gran = now - timedelta(days=7), 'day'
+            elif tr == '30d':
+                start_time, gran = now - timedelta(days=30), 'day'
+            else:
+                start_time, gran = now - timedelta(days=30), 'day'
+
+        params["start_time"] = start_time
+        params["end_time"] = end_time
+        time_filter = 'AND "createdAt" >= :start_time AND "createdAt" <= :end_time'
+
+        if gran == '5min':
+            bucket_expr = 'date_trunc(\'hour\', "createdAt") + floor(date_part(\'minute\', "createdAt")/5.0) * interval \'5 minute\''
+            step = timedelta(minutes=5)
+            aligned = start_time.replace(second=0, microsecond=0, minute=(start_time.minute // 5) * 5)
+        elif gran == 'hour':
+            bucket_expr = 'date_trunc(\'hour\', "createdAt")'
+            step = timedelta(hours=1)
+            aligned = start_time.replace(minute=0, second=0, microsecond=0)
+        else:
+            bucket_expr = 'date_trunc(\'day\', "createdAt")'
+            step = timedelta(days=1)
+            aligned = start_time.replace(hour=0, minute=0, second=0, microsecond=0)
+
+        query = text(f"""
+            SELECT
+                {bucket_expr} AS bucket,
+                COUNT(*) AS total,
+                SUM(CASE WHEN status = 'ANSWERED' THEN 1 ELSE 0 END) AS answered,
+                SUM(CASE WHEN status IN ('NO ANSWER', 'NOANSWER') THEN 1 ELSE 0 END) AS missed,
+                SUM(
+                    CASE WHEN type = 'Inbound'
+                        AND status IN ('NO ANSWER', 'NOANSWER')
+                        AND "finishStatus" = 'noAnswer'
+                        AND NOT EXISTS (
+                            SELECT 1 FROM cdrs c2
+                            WHERE c2."orgId" = cdrs."orgId"
+                                AND c2."customerId" = cdrs."customerId"
+                                AND c2.type = 'Outbound'
+                                AND c2."createdAt" > cdrs."createdAt"
+                        )
+                        THEN 1 ELSE 0 END
+                ) AS not_redialed
+            FROM cdrs
+            WHERE "orgId" = :org_id
+            {time_filter}
+            GROUP BY bucket
+            ORDER BY bucket
+        """)
+
+        rows = db.execute(query, params).fetchall()
+        by_bucket = {r[0]: r for r in rows}
+
+        # Непрерывный ряд бакетов (с нулями), ограничим разумным числом точек
+        buckets = []
+        b = aligned
+        guard = 0
+        while b <= end_time and guard < 400:
+            buckets.append(b)
+            b += step
+            guard += 1
+
+        total, accepted, missed, not_redialed, labels = [], [], [], [], []
+        label_fmt = '%d.%m' if gran == 'day' else '%H:%M'
+        for bk in buckets:
+            r = by_bucket.get(bk)
+            total.append(int(r[1]) if r else 0)
+            accepted.append(int(r[2]) if r else 0)
+            missed.append(int(r[3]) if r else 0)
+            not_redialed.append(int(r[4]) if r else 0)
+            labels.append(bk.strftime(label_fmt))
+
+        return {
+            "accepted": accepted,
+            "missed": missed,
+            "total": total,
+            "notRedialed": not_redialed,
+            "labels": labels,
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

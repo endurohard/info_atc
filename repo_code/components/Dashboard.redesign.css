@@ -1,0 +1,99 @@
+/* ============================================================
+   Dashboard — слой редизайна (overrides)
+   Подключать ПОСЛЕ ./Dashboard.css:
+       import './Dashboard.css';
+       import './Dashboard.redesign.css';
+   Меняет только визуал. Логика react-grid-layout, перетаскивание,
+   адаптив и классы — без изменений. Работает в обеих темах.
+   ============================================================ */
+
+/* Шапка: «стеклянный» липкий хедер */
+.dashboard-header {
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border-default);
+  box-shadow: none;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 14px 24px;
+}
+
+.org-badge h2 {
+  font-family: var(--font-display);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.2px;
+}
+
+/* Логотип-плитка для текстового бейджа (когда нет logo_url) */
+.org-badge > svg {
+  width: 38px;
+  height: 38px;
+  padding: 9px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(140deg, var(--accent-primary), var(--accent-primary-active));
+  color: var(--text-on-accent);
+  box-shadow: 0 6px 18px -8px var(--accent-primary);
+}
+
+/* Контролы в шапке */
+.time-selector,
+.date-picker {
+  border-radius: var(--radius-md);
+  border-color: var(--border-muted);
+  background: var(--bg-input);
+}
+
+.header-right .btn {
+  border-radius: var(--radius-md);
+}
+
+/* Карточки-секции: мягкие, со скруглением и тонкой рамкой */
+.section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.02) inset, 0 14px 30px -24px rgba(0, 0, 0, 0.85);
+}
+
+.section-header {
+  background: transparent;
+  border-bottom: 1px solid var(--border-muted);
+  padding: 15px 18px;
+}
+
+.section-header:hover {
+  background: var(--bg-hover);
+}
+
+.section-header h3 {
+  font-family: var(--font-display);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.2px;
+}
+
+/* Маркер перетаскивания — тише */
+.section-header::after {
+  opacity: 0.45;
+}
+
+/* Карточки точек: чуть крупнее радиус, плавный ховер */
+.mapping-stat-card {
+  border-radius: var(--radius-lg);
+}
+
+.mapping-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-overlay);
+}
+
+/* Плейсхолдер при перетаскивании панели */
+.react-grid-item.react-grid-placeholder {
+  border-radius: var(--radius-xl);
+  background: var(--accent-primary-soft);
+  border: 2px dashed var(--accent-primary);
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  .dashboard-header { padding: 10px 14px; }
+  .section { border-radius: var(--radius-lg); }
+}

@@ -212,56 +212,66 @@ const CallsTable = ({
     }
   };
 
-  // Unprocessed calls view
+  // Unprocessed calls view — карточки с «Перезвонить»
   if (type === 'unprocessed') {
+    if (!calls.length) {
+      return <div className="call-cards-empty">Нет необработанных звонков</div>;
+    }
     return (
-      <div className="calls-table unprocessed-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Номер</th>
-              <th>Дата</th>
-            </tr>
-          </thead>
-          <tbody>
-            {calls.map((call) => (
-              <tr key={call.id}>
-                <td className="number-cell">{formatPhoneNumber(call.number)}</td>
-                <td>{formatDateTime(call.datetime)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="call-cards unprocessed-scroll">
+        {calls.map((call) => {
+          const mappingName = getPhoneMappingName(call.callto1) || getPhoneMappingName(call.callto2);
+          const digits = String(call.number || '').replace(/\D/g, '');
+          return (
+            <div key={call.id} className="call-card call-card--missed">
+              <span className="call-card__avatar" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" /><line x1="23" y1="1" x2="17" y2="7" /><line x1="17" y1="1" x2="23" y2="7" /></svg>
+              </span>
+              <div className="call-card__main">
+                <div className="call-card__num">{formatPhoneNumber(call.number)}</div>
+                <div className="call-card__sub">
+                  {mappingName ? `${mappingName} · ` : ''}{formatDateTime(call.datetime)}
+                </div>
+              </div>
+              {digits && (
+                <a className="call-card__redial" href={`tel:+${digits}`} title="Перезвонить">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
+                  Перезвонить
+                </a>
+              )}
+            </div>
+          );
+        })}
       </div>
     );
   }
 
-  // Active calls view
+  // Active calls view — карточки
   if (type === 'active') {
+    if (!calls.length) {
+      return <div className="call-cards-empty">Нет активных звонков</div>;
+    }
     return (
-      <div className="calls-table">
-        <table>
-          <thead>
-            <tr>
-              <th>Номер</th>
-              <th>Статус</th>
-              <th>Дата</th>
-            </tr>
-          </thead>
-          <tbody>
-            {calls.map((call) => (
-              <tr key={call.id}>
-                <td className="number-cell">{formatPhoneNumber(call.number)}</td>
-                <td>
-                  <span className={`status-badge ${getStatusClass(call.status)}`}>
-                    {getStatusLabel(call.status)}
-                  </span>
-                </td>
-                <td>{formatDateTime(call.datetime)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="call-cards">
+        {calls.map((call) => {
+          const mappingName = getPhoneMappingName(call.callto1) || getPhoneMappingName(call.callto2);
+          return (
+            <div key={call.id} className="call-card call-card--active">
+              <span className="call-card__avatar call-card__avatar--ok" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
+              </span>
+              <div className="call-card__main">
+                <div className="call-card__num">{formatPhoneNumber(call.number)}</div>
+                <div className="call-card__sub">
+                  {mappingName ? `${mappingName} · ` : ''}{formatDateTime(call.datetime)}
+                </div>
+              </div>
+              <span className={`status-badge ${getStatusClass(call.status)}`}>
+                {getStatusLabel(call.status)}
+              </span>
+            </div>
+          );
+        })}
       </div>
     );
   }
