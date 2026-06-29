@@ -822,15 +822,15 @@ def get_statistics_summary(
                 time_filter = 'AND "createdAt" >= :start_time'
                 params["start_time"] = start_time
 
-        # Оптимизированный запрос: все статистики в одном SQL
-        query = text(f"""
-            SELECT
-                COUNT(*) as total_calls,
-                SUM(CASE WHEN status = 'ANSWERED' THEN 1 ELSE 0 END) as answered_calls,
-                SUM(CASE WHEN status IN ('NO ANSWER', 'NOANSWER') THEN 1 ELSE 0 END) as missed_calls,
-                SUM(
-                    CASE
-                        WHEN type = 'Inbound'
+        # Подсчёт статистики за произвольное окно [w_start, w_end)
+        def _count(w_start, w_end):
+            q = text(f"""
+                SELECT
+                    COUNT(*) as total_calls,
+                    SUM(CASE WHEN status = 'ANSWERED' THEN 1 ELSE 0 END) as answered_calls,
+                    SUM(CASE WHEN status IN ('NO ANSWER', 'NOANSWER') THEN 1 ELSE 0 END) as missed_calls,
+                    SUM(
+                        CASE WHEN type = 'Inbound'
                             AND status IN ('NO ANSWER', 'NOANSWER')
                             AND "finishStatus" = 'noAnswer'
                             AND NOT EXISTS (
@@ -840,23 +840,52 @@ def get_statistics_summary(
                                     AND c2.type = 'Outbound'
                                     AND c2."createdAt" > cdrs."createdAt"
                             )
-                        THEN 1
-                        ELSE 0
-                    END
-                ) as not_redialed
-            FROM cdrs
-            WHERE "orgId" = :org_id
-            {time_filter}
-        """)
+                            THEN 1 ELSE 0 END
+                    ) as not_redialed
+                FROM cdrs
+                WHERE "orgId" = :org_id
+                    {'AND "createdAt" >= :w_start' if w_start else ''}
+                    {'AND "createdAt" <= :w_end' if w_end else ''}
+            """)
+            p = {"org_id": orgId}
+            if w_start:
+                p["w_start"] = w_start
+            if w_end:
+                p["w_end"] = w_end
+            r = db.execute(q, p).first()
+            return {
+                "total_calls": r[0] or 0,
+                "answered_calls": r[1] or 0,
+                "missed_calls": r[2] or 0,
+                "not_redialed": r[3] or 0,
+            }
 
-        result = db.execute(query, params).first()
+        # Текущее окно
+        cur_start = params.get("start_time")
+        cur_end = params.get("end_time")
+        current = _count(cur_start, cur_end)
 
-        return {
-            "total_calls": result[0] or 0,
-            "answered_calls": result[1] or 0,
-            "missed_calls": result[2] or 0,
-            "not_redialed": result[3] or 0
-        }
+        # Предыдущее окно той же длины (для дельт)
+        deltas = {"total": None, "accepted": None, "missed": None, "notRedialed": None}
+        if cur_start:
+            from datetime import datetime as _dt
+            ref_end = cur_end or _dt.now()
+            duration = ref_end - cur_start
+            prev = _count(cur_start - duration, cur_start)
+
+            def _pct(cur, pr):
+                if pr == 0:
+                    return None if cur == 0 else 100
+                return round((cur - pr) / pr * 100)
+
+            deltas = {
+                "total": _pct(current["total_calls"], prev["total_calls"]),
+                "accepted": _pct(current["answered_calls"], prev["answered_calls"]),
+                "missed": _pct(current["missed_calls"], prev["missed_calls"]),
+                "notRedialed": _pct(current["not_redialed"], prev["not_redialed"]),
+            }
+
+        return {**current, "deltas": deltas}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

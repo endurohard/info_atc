@@ -69,7 +69,7 @@ const Sparkline = ({ data }) => {
  * Можно прокинуть из /api/statistics/by-date (агрегировать по часам/дням).
  * Если не передан — карточки рендерятся без мини-графиков.
  */
-const Statistics = React.memo(({ statistics, trends = {}, orgId, timeRange, startDate, endDate }) => {
+const Statistics = React.memo(({ statistics, trends = {}, deltas = {}, orgId, timeRange, startDate, endDate }) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalCategory, setModalCategory] = useState(null);
 
@@ -90,6 +90,8 @@ const Statistics = React.memo(({ statistics, trends = {}, orgId, timeRange, star
       tone: 'mint',
       icon: <IconAccepted />,
       trend: trends.accepted,
+      delta: deltas.accepted,
+      goodUp: true,
     },
     {
       key: 'missed',
@@ -100,6 +102,8 @@ const Statistics = React.memo(({ statistics, trends = {}, orgId, timeRange, star
       tone: 'warning',
       icon: <IconMissed />,
       trend: trends.missed,
+      delta: deltas.missed,
+      goodUp: false,
     },
     {
       key: 'total',
@@ -110,6 +114,8 @@ const Statistics = React.memo(({ statistics, trends = {}, orgId, timeRange, star
       tone: 'primary',
       icon: <IconTotal />,
       trend: trends.total,
+      delta: deltas.total,
+      goodUp: true,
     },
     {
       key: 'notRedialed',
@@ -120,6 +126,8 @@ const Statistics = React.memo(({ statistics, trends = {}, orgId, timeRange, star
       tone: 'lavender',
       icon: <IconNotRedialed />,
       trend: trends.notRedialed,
+      delta: deltas.notRedialed,
+      goodUp: false,
     },
   ];
 
@@ -135,6 +143,11 @@ const Statistics = React.memo(({ statistics, trends = {}, orgId, timeRange, star
           >
             <div className="kpi-top">
               <span className="kpi-icon">{c.icon}</span>
+              {typeof c.delta === 'number' && (
+                <span className={`kpi-delta ${c.delta === 0 ? 'is-neutral' : ((c.delta > 0) === c.goodUp ? 'is-good' : 'is-bad')}`}>
+                  {c.delta > 0 ? '+' : ''}{c.delta}%
+                </span>
+              )}
             </div>
             <div className="kpi-figure">
               <span className="kpi-value">{c.value}</span>

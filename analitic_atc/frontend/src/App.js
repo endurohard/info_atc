@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import './App.css';
-import Welcome from './components/Welcome';
 import Login from './components/Login';
 import Dashboard from './components/Dashboard';
 import MobileDashboard from './components/MobileDashboard';
@@ -94,7 +93,7 @@ function App() {
             path="/"
             element={
               !isAuthenticated ?
-              <Welcome /> :
+              <Login onLogin={handleLogin} /> :
               !currentOrganization ?
               <OrganizationSelector
                 user={user}

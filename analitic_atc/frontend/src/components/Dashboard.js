@@ -27,6 +27,7 @@ const Dashboard = ({ user, organization, onLogout, onChangeOrganization }) => {
     notRedialed: 4
   });
   const [trends, setTrends] = useState({});
+  const [deltas, setDeltas] = useState({});
   const [mappingStatistics, setMappingStatistics] = useState([]);
   const [loading, setLoading] = useState(false);
   const [timeRange, setTimeRange] = useState('24h');
@@ -314,6 +315,7 @@ const Dashboard = ({ user, organization, onLogout, onChangeOrganization }) => {
         total: statsResponse.data.total_calls,
         notRedialed: statsResponse.data.not_redialed
       });
+      setDeltas(statsResponse.data.deltas || {});
 
       // Временные ряды для спарклайнов KPI (реальные данные)
       try {
@@ -606,6 +608,7 @@ const Dashboard = ({ user, organization, onLogout, onChangeOrganization }) => {
             <Statistics
               statistics={statistics}
               trends={trends}
+              deltas={deltas}
               orgId={organization.orgId}
               timeRange={appliedCustomDates ? undefined : timeRange}
               startDate={appliedCustomDates ? appliedStartDate : undefined}
